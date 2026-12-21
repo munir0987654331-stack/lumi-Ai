@@ -14,6 +14,15 @@ function saveFile(blob, name) {
 export default function Diagram({ code }) {
   const [svg, setSvg] = useState('');
   const [failed, setFailed] = useState(false);
+  const [open, setOpen] = useState(false);
+  const [zoom, setZoom] = useState(1);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e) => e.key === 'Escape' && setOpen(false);
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open]);
 
   useEffect(() => {
     let live = true;
@@ -75,11 +84,26 @@ export default function Diagram({ code }) {
   if (!svg) return <p>Diagram ban raha hai...</p>;
   return (
     <figure className="diagram" dir="ltr">
-      <div dangerouslySetInnerHTML={{ __html: svg }} />
+      <button type="button" className="preview" aria-label="Diagram full screen kholein" onClick={() => { setZoom(1); setOpen(true); }} dangerouslySetInnerHTML={{ __html: svg }} />
       <figcaption>
+        <button onClick={() => { setZoom(1); setOpen(true); }}>⛶ Full screen</button>
         <button onClick={downloadPng}>⬇ PNG</button>
         <button onClick={downloadSvg}>⬇ SVG</button>
       </figcaption>
+      {open && (
+        <div className="viewer" role="dialog" aria-modal="true" aria-label="Diagram">
+          <div className="viewer-bar">
+            <button aria-label="Zoom out" onClick={() => setZoom((z) => Math.max(0.5, z - 0.5))}>−</button>
+            <span>{Math.round(zoom * 100)}%</span>
+            <button aria-label="Zoom in" onClick={() => setZoom((z) => Math.min(5, z + 0.5))}>+</button>
+            <button onClick={downloadPng}>⬇ PNG</button>
+            <button onClick={() => setOpen(false)}>✕ Close</button>
+          </div>
+          <div className="viewer-body">
+            <div style={{ width: `${zoom * 100}%` }} dangerouslySetInnerHTML={{ __html: svg }} />
+          </div>
+        </div>
+      )}
     </figure>
   );
 }

@@ -175,7 +175,7 @@ export default function Home() {
   return (
     <div className="app">
       <aside className={menu ? 'side open' : 'side'}>
-        <div className="brand">✦ Lumi AI</div>
+        <div className="brand"><span className="logo">✦</span>Lumi AI</div>
         <button className="primary" onClick={() => open(null)}>+ New chat</button>
         <input className="search" placeholder="Chats search karein" value={query} onChange={(e) => setQuery(e.target.value)} />
         <nav>
@@ -194,7 +194,7 @@ export default function Home() {
       <main>
         <header>
           <button className="menu" aria-label="Menu" onClick={() => setMenu(true)}>☰</button>
-          <strong>Lumi AI</strong>
+          <strong><span className="logo">✦</span>Lumi AI</strong>
           <select aria-label="Language" value={language} onChange={(e) => setLanguage(e.target.value)}>
             {LANGS.map(([v, label]) => <option key={v} value={v}>{label}</option>)}
           </select>
@@ -207,6 +207,7 @@ export default function Home() {
         }}>
           {!messages.length && (
             <div className="welcome">
+              <span className="logo">✦</span>
               <h1>Hello Ashmal</h1>
               <p>{ready && greeting()}</p>
             </div>
@@ -237,8 +238,9 @@ export default function Home() {
           </div>
         )}
         <form onSubmit={(e) => { e.preventDefault(); send(); }}>
+          <div className="composer">
           <textarea
-            rows={2} dir="auto" placeholder="Message likhein..." value={input}
+            rows={1} dir="auto" placeholder="Message likhein..." value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing && window.matchMedia('(pointer: fine)').matches) {
@@ -248,8 +250,9 @@ export default function Home() {
             }}
           />
           {busy
-            ? <button type="button" className="primary" onClick={() => abort.current?.abort()}>■ Stop</button>
-            : <button type="submit" className="primary" disabled={!input.trim()}>Send</button>}
+            ? <button type="button" className="primary" aria-label="Stop" onClick={() => abort.current?.abort()}>■</button>
+            : <button type="submit" className="primary" aria-label="Send" disabled={!input.trim()}>↑</button>}
+          </div>
         </form>
       </main>
     </div>

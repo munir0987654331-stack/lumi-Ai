@@ -62,3 +62,30 @@ textarea { flex:1; resize:none; background:var(--panel); border:1px solid var(--
 }
 @keyframes blink { 50% { opacity:.25; } }
 @keyframes in { from { opacity:0; transform:translateY(6px); } }
+
+/* Diagram viewer */
+.diagram .preview { display:block; width:100%; background:none; padding:0; cursor:zoom-in; }
+.diagram .preview svg { max-width:100%; }
+.viewer { position:fixed; inset:0; z-index:10; background:#fff; display:flex; flex-direction:column; }
+.viewer-bar { display:flex; justify-content:center; align-items:center; gap:10px; padding:10px; background:var(--panel); color:var(--text); }
+.viewer-bar button { min-width:40px; min-height:40px; }
+.viewer-body { flex:1; overflow:auto; padding:12px; }
+.viewer-body > div { margin:0 auto; }
+.viewer-body svg { width:100%; max-width:none !important; height:auto; }
+
+/* Polish */
+.logo { display:inline-grid; place-items:center; width:30px; height:30px; border-radius:9px; background:linear-gradient(135deg,#7c5cff,#38bdf8); color:#fff; font-size:.95rem; flex:none; }
+.brand { display:flex; align-items:center; gap:10px; }
+header { background:var(--panel); }
+header strong { display:flex; align-items:center; gap:10px; font-size:1.05rem; }
+header > button { display:grid; place-items:center; width:38px; height:38px; border-radius:10px; }
+header > button:hover, .item:hover { background:var(--soft); }
+header .menu { display:none; }
+.welcome { padding-top:20vh; animation:in .5s ease; }
+.welcome .logo { width:72px; height:72px; border-radius:22px; font-size:2.2rem; margin-bottom:18px; box-shadow:0 0 60px #7c5cff80; }
+form { align-items:flex-end; }
+.composer { flex:1; display:flex; align-items:flex-end; gap:8px; background:var(--panel); border:1px solid var(--line); border-radius:26px; padding:6px 6px 6px 16px; box-shadow:0 8px 24px #0003; }
+.composer:focus-within { border-color:var(--accent); }
+.composer textarea { border:0; border-radius:0; background:none; padding:8px 0; outline:none; max-height:160px; field-sizing:content; }
+.composer .primary { display:grid; place-items:center; width:42px; height:42px; padding:0; border-radius:50%; font-size:1.2rem; flex:none; }
+@media (max-width:720px) { header .menu { display:grid; } }
