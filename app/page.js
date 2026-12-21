@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useRef, useState } from 'react';
+import { memo, useEffect, useRef, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import remarkMath from 'remark-math';
@@ -9,12 +9,10 @@ import Diagram from './diagram';
 
 const STORE = 'lumi-chats-v1';
 const LANGS = [['auto', 'Auto'], ['en', 'English'], ['ur', 'اردو'], ['roman', 'Roman Urdu'], ['ar', 'العربية'], ['hi', 'हिन्दी']];
-const IDEAS = [
-  'Mujhe database normalization asaan alfaaz mein samjhao',
-  'Write a professional email asking for leave',
-  'فوٹو سنتھیسز کیا ہے؟',
-  'Python mein palindrome check karne ka code do',
-];
+function greeting() {
+  const h = new Date().getHours();
+  return h >= 5 && h < 12 ? 'Good morning' : h >= 12 && h < 17 ? 'Good afternoon' : 'Good evening';
+}
 // Plain text of a markdown node (used to read diagram source)
 const textOf = (n) => n?.value ?? n?.children?.map(textOf).join('') ?? '';
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
@@ -31,6 +29,25 @@ function load(key, fallback) {
 function save(key, value) {
   try { localStorage.setItem(key, JSON.stringify(value)); return true; } catch { return false; }
 }
+
+const Answer = memo(function Answer({ content, streaming }) {
+  return (
+    <ReactMarkdown
+      remarkPlugins={[remarkGfm, remarkMath]}
+      rehypePlugins={[rehypeKatex, [rehypeHighlight, { plainText: ['mermaid'] }]]}
+      components={{
+        p: ({ node, ...p }) => <p dir="auto" {...p} />,
+        li: ({ node, ...p }) => <li dir="auto" {...p} />,
+        pre: ({ node, ...p }) => {
+          const child = node?.children?.[0];
+          const isDiagram = child?.properties?.className?.includes('language-mermaid');
+          return isDiagram && !streaming ? <Diagram code={textOf(child)} /> : <pre dir="ltr" {...p} />;
+        },
+        a: ({ node, ...p }) => <a target="_blank" rel="noreferrer" {...p} />,
+      }}
+    >{fixMath(content)}</ReactMarkdown>
+  );
+});
 
 export default function Home() {
   const [ready, setReady] = useState(false);
@@ -190,30 +207,15 @@ export default function Home() {
         }}>
           {!messages.length && (
             <div className="welcome">
-              <h1>✦ Lumi AI</h1>
-              <p>English, اردو, Roman Urdu, العربية, हिन्दी: kisi bhi zaban mein poochein.</p>
-              <div className="ideas">{IDEAS.map((t) => <button key={t} dir="auto" onClick={() => send(t)}>{t}</button>)}</div>
+              <h1>Hello Ashmal</h1>
+              <p>{ready && greeting()}</p>
             </div>
           )}
           {messages.map((m, i) => (
             <article key={i} className={m.role}>
               <div className="bubble" dir="auto">
                 {m.role === 'user' ? m.content : m.content ? (
-                  <ReactMarkdown
-                    remarkPlugins={[remarkGfm, remarkMath]}
-                    rehypePlugins={[rehypeKatex, [rehypeHighlight, { plainText: ['mermaid'] }]]}
-                    components={{
-                      p: ({ node, ...p }) => <p dir="auto" {...p} />,
-                      li: ({ node, ...p }) => <li dir="auto" {...p} />,
-                      pre: ({ node, ...p }) => {
-                        const child = node?.children?.[0];
-                        const isDiagram = child?.properties?.className?.includes('language-mermaid');
-                        const streaming = busy && i === messages.length - 1;
-                        return isDiagram && !streaming ? <Diagram code={textOf(child)} /> : <pre dir="ltr" {...p} />;
-                      },
-                      a: ({ node, ...p }) => <a target="_blank" rel="noreferrer" {...p} />,
-                    }}
-                  >{fixMath(m.content)}</ReactMarkdown>
+                  <Answer content={m.content} streaming={busy && i === messages.length - 1} />
                 ) : <span className="dots"><i /><i /><i /></span>}
               </div>
               {m.content && !(busy && i === messages.length - 1) && (
