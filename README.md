@@ -1,5 +1,5 @@
 # Lumi AI
-Multilingual AI assistant (Phase 1: chat + history).
+Multilingual AI assistant (chat, history, diagrams).
 
 ## Vercel deploy
 1. Vercel > Add New > Project > is repo ko import karein.

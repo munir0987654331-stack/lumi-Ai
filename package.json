@@ -2,17 +2,22 @@
   "name": "lumi-ai",
   "version": "0.1.0",
   "private": true,
-  "scripts": { "dev": "next dev", "build": "next build", "start": "next start" },
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start"
+  },
   "dependencies": {
+    "highlight.js": "11.13.0",
+    "katex": "^0.16.0",
+    "mermaid": "^13.0.0",
     "next": "16.5.3",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "react-markdown": "10.1.0",
-    "remark-gfm": "4.0.1",
-    "remark-math": "6.0.0",
-    "rehype-katex": "7.0.1",
     "rehype-highlight": "7.0.2",
-    "katex": "^0.16.0",
-    "highlight.js": "11.13.0"
+    "rehype-katex": "7.0.1",
+    "remark-gfm": "4.0.1",
+    "remark-math": "6.0.0"
   }
 }

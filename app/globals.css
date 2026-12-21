@@ -41,6 +41,10 @@ article.user { align-items:flex-end; }
 .bubble table { display:block; overflow-x:auto; border-collapse:collapse; }
 .bubble th, .bubble td { border:1px solid var(--line); padding:6px 10px; }
 .bubble a { color:#8b9cff; }
+.diagram { background:#fff; border:1px solid var(--line); border-radius:12px; padding:10px; margin-bottom:10px; overflow-x:auto; }
+.diagram svg { display:block; margin:0 auto; height:auto; }
+.diagram figcaption { display:flex; gap:10px; margin-top:8px; }
+.diagram button { background:var(--accent); color:#fff; border-radius:8px; padding:4px 12px; font-size:.85rem; }
 .katex-display { overflow-x:auto; overflow-y:hidden; }
 .actions { display:flex; gap:14px; font-size:.8rem; color:var(--muted); margin-top:4px; }
 .regen { display:block; color:var(--muted); font-size:.85rem; }

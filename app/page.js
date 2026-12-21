@@ -5,6 +5,7 @@ import remarkGfm from 'remark-gfm';
 import remarkMath from 'remark-math';
 import rehypeKatex from 'rehype-katex';
 import rehypeHighlight from 'rehype-highlight';
+import Diagram from './diagram';
 
 const STORE = 'lumi-chats-v1';
 const LANGS = [['auto', 'Auto'], ['en', 'English'], ['ur', 'اردو'], ['roman', 'Roman Urdu'], ['ar', 'العربية'], ['hi', 'हिन्दी']];
@@ -14,6 +15,8 @@ const IDEAS = [
   'فوٹو سنتھیسز کیا ہے؟',
   'Python mein palindrome check karne ka code do',
 ];
+// Plain text of a markdown node (used to read diagram source)
+const textOf = (n) => n?.value ?? n?.children?.map(textOf).join('') ?? '';
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 
 // AI models often write math as \[...\] or \(...\); convert it, leaving code untouched.
@@ -198,11 +201,16 @@ export default function Home() {
                 {m.role === 'user' ? m.content : m.content ? (
                   <ReactMarkdown
                     remarkPlugins={[remarkGfm, remarkMath]}
-                    rehypePlugins={[rehypeKatex, rehypeHighlight]}
+                    rehypePlugins={[rehypeKatex, [rehypeHighlight, { plainText: ['mermaid'] }]]}
                     components={{
                       p: ({ node, ...p }) => <p dir="auto" {...p} />,
                       li: ({ node, ...p }) => <li dir="auto" {...p} />,
-                      pre: ({ node, ...p }) => <pre dir="ltr" {...p} />,
+                      pre: ({ node, ...p }) => {
+                        const child = node?.children?.[0];
+                        const isDiagram = child?.properties?.className?.includes('language-mermaid');
+                        const streaming = busy && i === messages.length - 1;
+                        return isDiagram && !streaming ? <Diagram code={textOf(child)} /> : <pre dir="ltr" {...p} />;
+                      },
                       a: ({ node, ...p }) => <a target="_blank" rel="noreferrer" {...p} />,
                     }}
                   >{fixMath(m.content)}</ReactMarkdown>

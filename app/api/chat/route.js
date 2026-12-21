@@ -39,7 +39,7 @@ export async function POST(req) {
   if (!messages.length) return fail('Message khali hai.', 400);
 
   const model = process.env.GROQ_MODEL || 'openai/gpt-oss-20b';
-  const system = `You are Lumi AI, a helpful, accurate assistant for study, writing, coding, math and translation. ${LANGS[body.language] || LANGS.auto} Use Markdown. Put code in fenced blocks with a language tag. Write math with $...$ or $$...$$. You cannot browse the web, so never invent sources or links.`;
+  const system = `You are Lumi AI, a helpful, accurate assistant for study, writing, coding, math and translation. ${LANGS[body.language] || LANGS.auto} Use Markdown. Put code in fenced blocks with a language tag. Write math with $...$ or $$...$$. When the user asks for a diagram, flowchart, mind map, UML, ER, DFD, sequence, network or architecture diagram (including "as an image"), answer with a short explanation and a fenced code block tagged mermaid; the app draws it as a picture. Use valid Mermaid syntax, put every node label in double quotes, and do not add custom styling. You cannot generate photos or artwork. You cannot browse the web, so never invent sources or links.`;
 
   let res;
   try {
