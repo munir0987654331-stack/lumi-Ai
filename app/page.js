@@ -6,6 +6,7 @@ import remarkMath from 'remark-math';
 import rehypeKatex from 'rehype-katex';
 import rehypeHighlight from 'rehype-highlight';
 import Diagram from './diagram';
+import { ACCEPT, MAX_IMAGES, readFile, forApi, isLarge } from './files';
 
 const STORE = 'lumi-chats-v1';
 const LANGS = [['auto', 'Auto'], ['en', 'English'], ['ur', 'اردو'], ['roman', 'Roman Urdu'], ['ar', 'العربية'], ['hi', 'हिन्दी']];
@@ -62,6 +63,9 @@ export default function Home() {
   const [editing, setEditing] = useState(null);
   const [error, setError] = useState('');
   const [copied, setCopied] = useState(null);
+  const [files, setFiles] = useState([]);
+  const [reading, setReading] = useState(false);
+  const picker = useRef(null);
   const abort = useRef(null);
   const end = useRef(null);
   const stick = useRef(true);
@@ -76,7 +80,7 @@ export default function Home() {
     setReady(true);
   }, []);
   useEffect(() => {
-    if (ready && !busy && !save(STORE, chats)) setError('Browser storage bhar gayi hai. Purani chats delete karein.');
+    if (ready && !busy && !save(STORE, chats.map((c) => ({ ...c, messages: c.messages.map((m) => (m.files ? { ...m, files: m.files.map((f) => (f.image ? { name: f.name, photo: true } : f)) } : m)) })))) setError('Browser storage bhar gayi hai. Purani chats delete karein.');
   }, [chats, ready, busy]);
   useEffect(() => { if (ready) save('lumi-lang', language); }, [language, ready]);
   useEffect(() => {
@@ -100,7 +104,7 @@ export default function Home() {
       const res = await fetch('/api/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ messages: history, language }),
+        body: JSON.stringify({ messages: forApi(history), language }),
         signal: controller.signal,
       });
       if (!res.ok) throw new Error((await res.json().catch(() => null))?.error || `Server error (${res.status})`);
@@ -122,21 +126,40 @@ export default function Home() {
   }
 
   function send(value = input) {
-    const content = value.trim();
-    if (!content || busy) return;
+    const content = value.trim() || (files.length ? 'Is file ko samjhao' : '');
+    if (!content || busy || reading) return;
+    const message = { role: 'user', content, ...(files.length ? { files } : {}) };
     let id = activeId;
     let history;
     if (!chat) {
       id = newId();
-      setChats((all) => [{ id, title: content.slice(0, 40), messages: [] }, ...all]);
+      setChats((all) => [{ id, title: (value.trim() || files[0].name).slice(0, 40), messages: [] }, ...all]);
       setActiveId(id);
       history = [];
     } else {
       history = editing === null ? messages : messages.slice(0, editing);
     }
     setInput('');
+    setFiles([]);
     setEditing(null);
-    run(id, [...history, { role: 'user', content }]);
+    run(id, [...history, message]);
+  }
+
+  async function addFiles(list) {
+    setError('');
+    setReading(true);
+    let next = files;
+    for (const file of list) {
+      try {
+        const item = await readFile(file);
+        if (item.image && next.filter((f) => f.image).length >= MAX_IMAGES) throw new Error(`Ek message mein ${MAX_IMAGES} photos tak bhej sakti hain.`);
+        next = [...next, item];
+      } catch (e) {
+        setError(e.message || `"${file.name}" parhi nahi ja saki.`);
+      }
+    }
+    setFiles(next);
+    setReading(false);
   }
 
   function regenerate() {
@@ -149,6 +172,7 @@ export default function Home() {
     setActiveId(id);
     setEditing(null);
     setInput('');
+    setFiles([]);
     setError('');
     setMenu(false);
   }
@@ -215,6 +239,9 @@ export default function Home() {
           {messages.map((m, i) => (
             <article key={i} className={m.role}>
               <div className="bubble" dir="auto">
+                {m.files?.map((f, n) => (f.image
+                  ? <img key={n} className="shot" src={f.image} alt={f.name} />
+                  : <span key={n} className="chip">{f.photo ? '🖼' : '📄'} {f.name}</span>))}
                 {m.role === 'user' ? m.content : m.content ? (
                   <Answer content={m.content} streaming={busy && i === messages.length - 1} />
                 ) : <span className="dots"><i /><i /><i /></span>}
@@ -222,7 +249,7 @@ export default function Home() {
               {m.content && !(busy && i === messages.length - 1) && (
                 <div className="actions">
                   <button onClick={() => copy(m.content, i)}>{copied === i ? 'Copied ✓' : 'Copy'}</button>
-                  {m.role === 'user' && !busy && <button onClick={() => { setEditing(i); setInput(m.content); }}>Edit</button>}
+                  {m.role === 'user' && !busy && <button onClick={() => { setEditing(i); setInput(m.content); setFiles((m.files || []).filter((f) => !f.photo)); }}>Edit</button>}
                 </div>
               )}
             </article>
@@ -234,11 +261,24 @@ export default function Home() {
         {error && <div className="error" role="alert">{error}</div>}
         {editing !== null && (
           <div className="note">Message edit ho raha hai. Is ke baad wale messages hat jayenge.
-            <button onClick={() => { setEditing(null); setInput(''); }}>Cancel</button>
+            <button onClick={() => { setEditing(null); setInput(''); setFiles([]); }}>Cancel</button>
+          </div>
+        )}
+        {(files.length > 0 || reading) && (
+          <div className="tray">
+            {files.map((f, n) => (
+              <span key={n} className="chip">{f.image ? '🖼' : '📄'} {f.name}
+                <button aria-label={`${f.name} hatayein`} onClick={() => setFiles(files.filter((_, k) => k !== n))}>✕</button>
+              </span>
+            ))}
+            {reading && <span className="chip">File parh raha hoon...</span>}
+            {isLarge(files) && <small>File bari hai: har sawal ke saath sirf kuch hisse bheje jayenge.</small>}
           </div>
         )}
         <form onSubmit={(e) => { e.preventDefault(); send(); }}>
           <div className="composer">
+          <input ref={picker} type="file" multiple accept={ACCEPT} hidden onChange={(e) => { addFiles([...e.target.files]); e.target.value = ''; }} />
+          <button type="button" className="attach" aria-label="File attach karein" disabled={busy || reading} onClick={() => picker.current.click()}>📎</button>
           <textarea
             rows={1} dir="auto" placeholder="Message likhein..." value={input}
             onChange={(e) => setInput(e.target.value)}
@@ -251,7 +291,7 @@ export default function Home() {
           />
           {busy
             ? <button type="button" className="primary" aria-label="Stop" onClick={() => abort.current?.abort()}>■</button>
-            : <button type="submit" className="primary" aria-label="Send" disabled={!input.trim()}>↑</button>}
+            : <button type="submit" className="primary" aria-label="Send" disabled={reading || (!input.trim() && !files.length)}>↑</button>}
           </div>
         </form>
       </main>
